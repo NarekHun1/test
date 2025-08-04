@@ -8,11 +8,11 @@ export class FilterArticlesDto {
 
     @IsOptional()
     @IsDateString()
-    publishedFrom?: string; // дата публикации с
+    publishedFrom?: string;
 
     @IsOptional()
     @IsDateString()
-    publishedTo?: Date;   // дата публикации по
+    publishedTo?: string;
 
     @IsOptional()
     @Type(() => Number)

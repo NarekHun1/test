@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+    Injectable,
+    NotFoundException,
+    InternalServerErrorException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from './user.entity';
@@ -10,32 +14,67 @@ export class UsersService {
         private usersRepository: Repository<User>,
     ) {}
 
-    findAll(): Promise<User[]> {
-        return this.usersRepository.find();
+    async findAll(): Promise<User[]> {
+        try {
+            return await this.usersRepository.find();
+        } catch (error) {
+            throw new InternalServerErrorException('Failed to fetch users');
+        }
     }
 
-    findOne(id: number): Promise<User> {
-        return this.usersRepository.findOneBy({ id });
+    async findOne(id: number): Promise<User> {
+        try {
+            const user = await this.usersRepository.findOneBy({ id });
+            if (!user) {
+                throw new NotFoundException(`User with ID ${id} not found`);
+            }
+            return user;
+        } catch (error) {
+            if (error instanceof NotFoundException) throw error;
+            throw new InternalServerErrorException('Failed to fetch user');
+        }
     }
+
     async findByUsername(username: string): Promise<User | null> {
-        return this.usersRepository.findOne({ where: { username } });
+        try {
+            return await this.usersRepository.findOne({ where: { username } });
+        } catch (error) {
+            throw new InternalServerErrorException('Failed to fetch user by username');
+        }
     }
 
-    create(data: Partial<User>): Promise<User> {
-        const user = this.usersRepository.create(data);
-        return this.usersRepository.save(user);
+    async create(data: Partial<User>): Promise<User> {
+        try {
+            const user = this.usersRepository.create(data);
+            return await this.usersRepository.save(user);
+        } catch (error) {
+            throw new InternalServerErrorException('Failed to create user');
+        }
     }
 
     async update(id: number, data: Partial<User>): Promise<User> {
-        const user = await this.usersRepository.findOneBy({ id });
-        if (!user) {
-            throw new NotFoundException(`User with ID ${id} not found`);
+        try {
+            const user = await this.usersRepository.findOneBy({ id });
+            if (!user) {
+                throw new NotFoundException(`User with ID ${id} not found`);
+            }
+            const updated = Object.assign(user, data);
+            return await this.usersRepository.save(updated);
+        } catch (error) {
+            if (error instanceof NotFoundException) throw error;
+            throw new InternalServerErrorException('Failed to update user');
         }
-        const updated = Object.assign(user, data);
-        return this.usersRepository.save(updated);
     }
 
     async remove(id: number): Promise<void> {
-        await this.usersRepository.delete(id);
+        try {
+            const result = await this.usersRepository.delete(id);
+            if (result.affected === 0) {
+                throw new NotFoundException(`User with ID ${id} not found`);
+            }
+        } catch (error) {
+            if (error instanceof NotFoundException) throw error;
+            throw new InternalServerErrorException('Failed to delete user');
+        }
     }
 }

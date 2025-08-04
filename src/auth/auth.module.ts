@@ -17,21 +17,23 @@ import { JwtStrategy } from './jwt.strategy';
         JwtModule.registerAsync({
             imports: [ConfigModule],
             inject: [ConfigService],
-            useFactory: (configService: ConfigService) => ({
-                secret: configService.get<string>('JWT_SECRET') || 'secretKey',
-                signOptions: {
-                    expiresIn: '1h',
-                    algorithm: 'HS256'
-                },
-            }),
+            useFactory: (configService: ConfigService) => {
+                const secret = configService.get<string>('JWT_SECRET');
+                if (!secret) {
+                    throw new Error('JWT_SECRET environment variable is not set!');
+                }
+                return {
+                    secret,
+                    signOptions: {
+                        expiresIn: '1h',
+                        algorithm: 'HS256',
+                    },
+                };
+            },
         }),
     ],
     controllers: [AuthController],
-    providers: [
-        AuthService,
-        UsersService,
-        JwtStrategy
-    ],
+    providers: [AuthService, UsersService, JwtStrategy],
     exports: [AuthService, JwtStrategy, PassportModule],
 })
 export class AuthModule {}

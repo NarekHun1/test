@@ -1,18 +1,28 @@
-import { Controller, Post, Body, Request, UseGuards } from '@nestjs/common';
+import { Body, Controller, Post } from '@nestjs/common';
 import { AuthService } from './auth.service';
+import { RegisterDto } from './dto/register.dto';
+import { LoginDto } from './dto/login.dto';
+import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 
+@ApiTags('auth')
 @Controller('auth')
 export class AuthController {
-    constructor(private authService: AuthService) {}
+    constructor(private readonly authService: AuthService) {}
 
     @Post('register')
-    register(@Body() body: { username: string; password: string }) {
-        return this.authService.register(body.username, body.password);
+    @ApiOperation({ summary: 'Регистрация пользователя' })
+    @ApiResponse({ status: 201, description: 'Пользователь успешно зарегистрирован' })
+    @ApiResponse({ status: 409, description: 'Пользователь с таким именем уже существует' })
+    async register(@Body() dto: RegisterDto) {
+        return this.authService.register(dto.username, dto.password);
     }
 
     @Post('login')
-    async login(@Body() body: { username: string; password: string }) {
-        const user = await this.authService.validateUser(body.username, body.password);
+    @ApiOperation({ summary: 'Авторизация пользователя' })
+    @ApiResponse({ status: 200, description: 'Пользователь успешно авторизован' })
+    @ApiResponse({ status: 401, description: 'Неверное имя пользователя или пароль' })
+    async login(@Body() dto: LoginDto) {
+        const user = await this.authService.validateUser(dto.username, dto.password);
         return this.authService.login(user);
     }
 }
